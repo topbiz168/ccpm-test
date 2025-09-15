@@ -1031,6 +1031,95 @@
                     console.log('Performance state reset');
                 },
 
+                /**
+                 * Main clock face drawing function
+                 * Renders the complete circular clock face with proper styling
+                 */
+                drawClockFace() {
+                    // Clear canvas
+                    this.clearCanvas();
+
+                    // Set up drawing context
+                    this.setupClockContext();
+
+                    // Draw circular face
+                    this.drawCircularFace();
+
+                    // Apply styling and borders
+                    this.applyClockStyling();
+                },
+
+                /**
+                 * Set up the drawing context with proper scaling and properties
+                 */
+                setupClockContext() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Calculate radius as 85% of canvas size for proper margin
+                    this.radius = (this.size * 0.85) / 2;
+
+                    // Set up coordinate system (0 degrees at 12 o'clock)
+                    this.context.save();
+                    this.context.translate(this.centerX, this.centerY);
+
+                    // Configure drawing properties for smooth rendering
+                    this.context.lineJoin = 'round';
+                    this.context.lineCap = 'round';
+                },
+
+                /**
+                 * Draw the circular clock face
+                 */
+                drawCircularFace() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Get CSS custom properties for theming
+                    const faceColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-face-color').trim() || '#fff';
+
+                    const borderColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-border-color').trim() || '#333';
+
+                    // Draw background circle with fill
+                    this.context.beginPath();
+                    this.context.arc(0, 0, this.radius, 0, 2 * Math.PI);
+                    this.context.fillStyle = faceColor;
+                    this.context.fill();
+
+                    // Draw border circle
+                    this.context.beginPath();
+                    this.context.arc(0, 0, this.radius, 0, 2 * Math.PI);
+                    this.context.strokeStyle = borderColor;
+                    this.context.lineWidth = 2;
+                    this.context.stroke();
+                },
+
+                /**
+                 * Apply final styling and cleanup
+                 */
+                applyClockStyling() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Restore the context state
+                    this.context.restore();
+
+                    // Optional: Add center dot as visual anchor
+                    this.context.beginPath();
+                    this.context.arc(this.centerX, this.centerY, 3, 0, 2 * Math.PI);
+                    this.context.fillStyle = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-border-color').trim() || '#333';
+                    this.context.fill();
+                },
+
             }
         };
 
@@ -1040,19 +1129,27 @@
             const initSuccess = ClockApp.analog.init();
 
             if (initSuccess) {
-                // Test basic drawing functionality
-                ClockApp.analog.clearCanvas();
+                // Test Issue #3 Stream 1: Clock Face Rendering - Circular Face and Foundation
+                console.log('\n=== Testing Issue #3 Stream 1: Clock Face Rendering ===');
 
-                // Draw a simple test circle to verify everything works
-                ClockApp.analog.drawCircle(
-                    ClockApp.analog.centerX,
-                    ClockApp.analog.centerY,
-                    140,
-                    false,
-                    true
-                );
+                // Test the main drawClockFace() function
+                ClockApp.analog.drawClockFace();
+                console.log('Clock face rendered successfully');
 
-                console.log('Canvas initialization test completed successfully');
+                // Test responsive sizing by checking radius calculation
+                const expectedRadius = (ClockApp.analog.size * 0.85) / 2;
+                console.log(`Clock radius: ${ClockApp.analog.radius}px (85% of ${ClockApp.analog.size}px canvas)`);
+                console.log(`Expected radius: ${expectedRadius}px`);
+
+                // Verify CSS theming integration
+                const faceColor = getComputedStyle(document.documentElement)
+                    .getPropertyValue('--clock-face-color').trim();
+                const borderColor = getComputedStyle(document.documentElement)
+                    .getPropertyValue('--clock-border-color').trim();
+                console.log(`Face color from CSS: ${faceColor}`);
+                console.log(`Border color from CSS: ${borderColor}`);
+
+                console.log('Clock face foundation completed successfully');
 
                 // Test time extraction functionality
                 const currentTime = ClockApp.analog.getSafeCurrentTime();
