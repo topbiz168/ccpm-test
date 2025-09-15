@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dashboard with analog clock, digital time, and 3-day calendar agenda">
+    <title>Dashboard - Clock & Calendar</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+
+        .dashboard-container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .dashboard-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .dashboard-header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            align-items: start;
+        }
+
+        .clock-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .analog-clock-container {
+            margin-bottom: 20px;
+        }
+
+        #analog-clock {
+            border: 2px solid #ddd;
+            border-radius: 50%;
+            background: white;
+        }
+
+        .digital-time-container {
+            text-align: center;
+        }
+
+        .digital-time {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: #333;
+            font-family: 'Courier New', monospace;
+        }
+
+        .calendar-section {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .calendar-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .calendar-header h2 {
+            color: #333;
+            font-size: 1.5rem;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .day-column {
+            text-align: center;
+        }
+
+        .day-header {
+            font-weight: bold;
+            color: #666;
+            margin-bottom: 10px;
+            padding: 8px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .task-placeholder {
+            height: 60px;
+            background: #e9ecef;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #6c757d;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .dashboard-header h1 {
+                font-size: 2rem;
+            }
+
+            #analog-clock {
+                width: 250px;
+                height: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <header class="dashboard-header">
+            <h1>Dashboard</h1>
+        </header>
+
+        <main class="dashboard-grid">
+            <!-- Clock Section (Left Column) -->
+            <section class="clock-section" aria-label="Clock Display">
+                <div class="analog-clock-container">
+                    <canvas id="analog-clock" width="300" height="300" aria-label="Analog Clock"></canvas>
+                </div>
+
+                <div class="digital-time-container">
+                    <div class="digital-time" id="digital-time" aria-live="polite">
+                        12:00 PM
+                    </div>
+                </div>
+            </section>
+
+            <!-- Calendar Section (Right Column) -->
+            <section class="calendar-section" aria-label="3-Day Calendar Agenda">
+                <div class="calendar-header">
+                    <h2>3 Days</h2>
+                </div>
+
+                <div class="calendar-grid">
+                    <div class="day-column">
+                        <div class="day-header">Today</div>
+                        <div class="task-placeholder">Task 1</div>
+                        <div class="task-placeholder">Task 2</div>
+                    </div>
+
+                    <div class="day-column">
+                        <div class="day-header">Wed</div>
+                        <div class="task-placeholder">Task 1</div>
+                    </div>
+
+                    <div class="day-column">
+                        <div class="day-header">Thurs</div>
+                        <div class="task-placeholder">Task 1</div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+</body>
+</html>
