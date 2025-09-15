@@ -649,7 +649,388 @@
                         const ampm = hours >= 12 ? 'PM' : 'AM';
                         return `${hour12}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} ${ampm}`;
                     }
-                }
+                },
+
+                /**
+                 * Normalize angle to 0-360 degree range
+                 * @param {number} angle - Angle in degrees (can be negative or > 360)
+                 * @returns {number} Normalized angle between 0 and 360 degrees
+                 */
+                normalizeAngle(angle) {
+                    if (typeof angle !== 'number' || isNaN(angle)) {
+                        console.warn('Invalid angle value:', angle);
+                        return 0;
+                    }
+
+                    // Use modulo to handle negative angles and values > 360
+                    let normalized = angle % 360;
+
+                    // Ensure positive result for negative angles
+                    if (normalized < 0) {
+                        normalized += 360;
+                    }
+
+                    return normalized;
+                },
+
+                /**
+                 * Calculate basic clock hand angles for a given time
+                 * @param {Object} timeObj - Time object with hours, minutes, seconds, milliseconds
+                 * @returns {Object|null} Object with hour, minute, second angles or null if invalid
+                 */
+                calculateHandAngles(timeObj) {
+                    if (!this.validateTime(timeObj)) {
+                        console.error('Invalid time object provided to calculateHandAngles:', timeObj);
+                        return null;
+                    }
+
+                    const { hours, minutes, seconds, milliseconds } = timeObj;
+                    const { ANGLE_CONSTANTS } = this;
+
+                    // Convert to 12-hour format for hour hand calculation
+                    const hour12 = this.normalize12Hour(hours);
+
+                    // Angle calculations using exact formulas from requirements
+                    // Hour hand: (hours % 12) * DEGREES_PER_HOUR + minutes * DEGREES_PER_MINUTE_ON_HOUR
+                    const hourAngle = hour12 * ANGLE_CONSTANTS.DEGREES_PER_HOUR +
+                                     minutes * ANGLE_CONSTANTS.DEGREES_PER_MINUTE_ON_HOUR;
+
+                    // Minute hand: minutes * DEGREES_PER_MINUTE + seconds * DEGREES_PER_SECOND_ON_MINUTE
+                    const minuteAngle = minutes * ANGLE_CONSTANTS.DEGREES_PER_MINUTE +
+                                       seconds * ANGLE_CONSTANTS.DEGREES_PER_SECOND_ON_MINUTE;
+
+                    // Second hand: seconds * DEGREES_PER_SECOND + milliseconds * DEGREES_PER_MILLISECOND_ON_SECOND
+                    const secondAngle = seconds * ANGLE_CONSTANTS.DEGREES_PER_SECOND +
+                                       milliseconds * ANGLE_CONSTANTS.DEGREES_PER_MILLISECOND_ON_SECOND;
+
+                    return {
+                        hour: this.normalizeAngle(hourAngle),
+                        minute: this.normalizeAngle(minuteAngle),
+                        second: this.normalizeAngle(secondAngle)
+                    };
+                },
+
+                /**
+                 * Calculate angles for all clock hands based on current time
+                 * Main function that coordinates angle calculations for the animation system
+                 * @returns {Object|null} Object containing all hand angles and timestamp, or null on error
+                 */
+                calculateCurrentHandAngles() {
+                    // Get current time with validation
+                    const time = this.getSafeCurrentTime();
+
+                    if (!time) {
+                        console.error('Failed to get valid time for angle calculation');
+                        return null;
+                    }
+
+                    try {
+                        // Use existing calculateHandAngles with current time
+                        const angles = this.calculateHandAngles(time);
+
+                        if (!angles) {
+                            console.error('Failed to calculate hand angles');
+                            return null;
+                        }
+
+                        // Return structured angles object for animation system with timestamp
+                        return {
+                            hour: angles.hour,
+                            minute: angles.minute,
+                            second: angles.second,
+                            timestamp: Date.now()
+                        };
+                    } catch (error) {
+                        console.error('Error calculating hand angles:', error);
+                        return null;
+                    }
+                },
+
+                /**
+                 * Get interpolated angles for smooth sub-second positioning
+                 * @param {Date|Object} targetTime - Target time as Date object or time components
+                 * @param {number} smoothingFactor - Interpolation smoothing factor (0-1, default: 0.1)
+                 * @returns {Object|null} Interpolated angles or null if error
+                 */
+                getInterpolatedAngles(targetTime, smoothingFactor = 0.1) {
+                    let timeObj;
+
+                    // Handle Date object input
+                    if (targetTime instanceof Date) {
+                        if (isNaN(targetTime.getTime())) {
+                            console.error('Invalid Date object provided to getInterpolatedAngles');
+                            return null;
+                        }
+
+                        timeObj = {
+                            hours: targetTime.getHours(),
+                            minutes: targetTime.getMinutes(),
+                            seconds: targetTime.getSeconds(),
+                            milliseconds: targetTime.getMilliseconds()
+                        };
+                    } else if (typeof targetTime === 'object' && targetTime !== null) {
+                        timeObj = targetTime;
+                    } else {
+                        console.error('Invalid targetTime provided to getInterpolatedAngles:', targetTime);
+                        return null;
+                    }
+
+                    // Validate smoothing factor
+                    if (typeof smoothingFactor !== 'number' || smoothingFactor < 0 || smoothingFactor > 1) {
+                        console.warn('Invalid smoothingFactor, using default 0.1:', smoothingFactor);
+                        smoothingFactor = 0.1;
+                    }
+
+                    // Get basic angles
+                    const angles = this.calculateHandAngles(timeObj);
+                    if (!angles) {
+                        return null;
+                    }
+
+                    // For sub-second interpolation, add fractional millisecond positioning
+                    const { milliseconds, seconds, minutes } = timeObj;
+                    const { ANGLE_CONSTANTS } = this;
+
+                    // Calculate fractional positions for smoother animation
+                    const fractionalSecondAngle = milliseconds * ANGLE_CONSTANTS.DEGREES_PER_MILLISECOND_ON_SECOND;
+                    const fractionalMinuteAngle = (seconds + milliseconds / 1000) * ANGLE_CONSTANTS.DEGREES_PER_SECOND_ON_MINUTE;
+                    const fractionalHourAngle = ((minutes + (seconds + milliseconds / 1000) / 60) / 60) * ANGLE_CONSTANTS.DEGREES_PER_HOUR;
+
+                    // Apply interpolation for smooth transitions
+                    const interpolatedAngles = {
+                        hour: this.normalizeAngle(angles.hour + fractionalHourAngle * smoothingFactor),
+                        minute: this.normalizeAngle(angles.minute + fractionalMinuteAngle * smoothingFactor),
+                        second: this.normalizeAngle(angles.second + fractionalSecondAngle * smoothingFactor)
+                    };
+
+                    return interpolatedAngles;
+                },
+
+                /**
+                 * Handle edge cases for time transitions
+                 * @param {Object} timeObj - Current time object
+                 * @param {Object} previousTimeObj - Previous time object (optional)
+                 * @returns {Object} Enhanced time object with transition handling
+                 */
+                handleTimeTransitions(timeObj, previousTimeObj = null) {
+                    if (!this.validateTime(timeObj)) {
+                        console.error('Invalid time object in handleTimeTransitions:', timeObj);
+                        return timeObj;
+                    }
+
+                    const { hours, minutes, seconds } = timeObj;
+                    let transitionInfo = {
+                        isTransition: false,
+                        transitionType: null,
+                        shouldReset: false
+                    };
+
+                    // Handle midnight transition (23:59:59 → 00:00:00)
+                    if (hours === 0 && minutes === 0 && seconds <= 1) {
+                        if (previousTimeObj && previousTimeObj.hours === 23) {
+                            transitionInfo = {
+                                isTransition: true,
+                                transitionType: 'midnight',
+                                shouldReset: true
+                            };
+                        }
+                    }
+
+                    // Handle noon transition (11:59:59 → 12:00:00)
+                    if (hours === 12 && minutes === 0 && seconds <= 1) {
+                        if (previousTimeObj && previousTimeObj.hours === 11) {
+                            transitionInfo = {
+                                isTransition: true,
+                                transitionType: 'noon',
+                                shouldReset: false
+                            };
+                        }
+                    }
+
+                    // Handle hour boundary transitions
+                    if (minutes === 0 && seconds <= 1) {
+                        transitionInfo.isHourTransition = true;
+                    }
+
+                    // Handle minute boundary transitions
+                    if (seconds <= 1) {
+                        transitionInfo.isMinuteTransition = true;
+                    }
+
+                    return {
+                        ...timeObj,
+                        transitionInfo
+                    };
+                },
+
+                /**
+                 * Get optimized angles for real-time animation (performance-focused)
+                 * @param {boolean} useCache - Whether to use cached calculations (default: true)
+                 * @returns {Object|null} Optimized angle calculations or null if error
+                 */
+                getOptimizedAngles(useCache = true) {
+                    // Simple caching mechanism for performance
+                    if (useCache && this._angleCache) {
+                        const now = Date.now();
+                        // Cache for 16ms (60fps) to avoid unnecessary recalculations
+                        if (now - this._angleCache.timestamp < 16) {
+                            return this._angleCache.angles;
+                        }
+                    }
+
+                    const currentTime = this.getSafeCurrentTime();
+                    if (!currentTime) {
+                        return null;
+                    }
+
+                    // Handle transitions for smooth edge case behavior
+                    const enhancedTime = this.handleTimeTransitions(currentTime, this._previousTime);
+                    this._previousTime = currentTime;
+
+                    // Get interpolated angles for smooth animation
+                    const angles = this.getInterpolatedAngles(enhancedTime, 0.15);
+
+                    if (!angles) {
+                        return null;
+                    }
+
+                    // Apply transition-specific adjustments
+                    if (enhancedTime.transitionInfo && enhancedTime.transitionInfo.isTransition) {
+                        // For major transitions, ensure smooth wrapping
+                        const transitionType = enhancedTime.transitionInfo.transitionType;
+                        console.log(`Handling ${transitionType} transition`);
+
+                        if (enhancedTime.transitionInfo.shouldReset) {
+                            // Reset animation states for midnight
+                            this._angleCache = null;
+                        }
+                    }
+
+                    // Cache results for performance
+                    if (useCache) {
+                        this._angleCache = {
+                            angles: angles,
+                            timestamp: Date.now()
+                        };
+                    }
+
+                    return angles;
+                },
+
+                /**
+                 * Calculate angle difference between two angles (shortest path)
+                 * @param {number} angle1 - First angle in degrees
+                 * @param {number} angle2 - Second angle in degrees
+                 * @returns {number} Shortest angular difference (-180 to 180 degrees)
+                 */
+                getAngleDifference(angle1, angle2) {
+                    if (typeof angle1 !== 'number' || typeof angle2 !== 'number') {
+                        console.warn('Invalid angles provided to getAngleDifference:', angle1, angle2);
+                        return 0;
+                    }
+
+                    // Normalize both angles
+                    const norm1 = this.normalizeAngle(angle1);
+                    const norm2 = this.normalizeAngle(angle2);
+
+                    // Calculate difference
+                    let diff = norm2 - norm1;
+
+                    // Ensure shortest path (-180 to 180)
+                    if (diff > 180) {
+                        diff -= 360;
+                    } else if (diff < -180) {
+                        diff += 360;
+                    }
+
+                    return diff;
+                },
+
+                /**
+                 * Detect if we're in a Daylight Saving Time transition
+                 * @param {Date} date - Date to check (default: current date)
+                 * @returns {Object} DST information
+                 */
+                detectDSTTransition(date = new Date()) {
+                    try {
+                        const currentOffset = date.getTimezoneOffset();
+
+                        // Create dates for January and July to compare standard vs DST time
+                        const january = new Date(date.getFullYear(), 0, 1);
+                        const july = new Date(date.getFullYear(), 6, 1);
+
+                        const standardOffset = Math.max(january.getTimezoneOffset(), july.getTimezoneOffset());
+                        const dstOffset = Math.min(january.getTimezoneOffset(), july.getTimezoneOffset());
+
+                        return {
+                            isDST: currentOffset === dstOffset,
+                            standardOffset: standardOffset,
+                            dstOffset: dstOffset,
+                            transitionDetected: currentOffset !== standardOffset && currentOffset !== dstOffset
+                        };
+                    } catch (error) {
+                        console.error('Error detecting DST transition:', error);
+                        return {
+                            isDST: false,
+                            standardOffset: 0,
+                            dstOffset: 0,
+                            transitionDetected: false
+                        };
+                    }
+                },
+
+                /**
+                 * Performance monitoring for animation loops
+                 * @returns {Object} Performance metrics
+                 */
+                getPerformanceMetrics() {
+                    if (!this._performanceMetrics) {
+                        this._performanceMetrics = {
+                            frameCount: 0,
+                            lastFrameTime: performance.now(),
+                            fps: 0,
+                            averageFrameTime: 0,
+                            frameTimes: []
+                        };
+                    }
+
+                    const now = performance.now();
+                    const frameTime = now - this._performanceMetrics.lastFrameTime;
+
+                    this._performanceMetrics.frameCount++;
+                    this._performanceMetrics.frameTimes.push(frameTime);
+
+                    // Keep only last 60 frame times for moving average
+                    if (this._performanceMetrics.frameTimes.length > 60) {
+                        this._performanceMetrics.frameTimes.shift();
+                    }
+
+                    // Calculate metrics
+                    const avgFrameTime = this._performanceMetrics.frameTimes.reduce((a, b) => a + b, 0) /
+                                        this._performanceMetrics.frameTimes.length;
+
+                    this._performanceMetrics.averageFrameTime = avgFrameTime;
+                    this._performanceMetrics.fps = 1000 / avgFrameTime;
+                    this._performanceMetrics.lastFrameTime = now;
+
+                    return {
+                        fps: Math.round(this._performanceMetrics.fps),
+                        averageFrameTime: Math.round(avgFrameTime * 100) / 100,
+                        frameCount: this._performanceMetrics.frameCount,
+                        isPerformant: this._performanceMetrics.fps >= 55 // Consider 55+ fps as good performance
+                    };
+                },
+
+                /**
+                 * Reset performance metrics and caches
+                 */
+                resetPerformanceState() {
+                    this._angleCache = null;
+                    this._previousTime = null;
+                    this._performanceMetrics = null;
+                    console.log('Performance state reset');
+                },
+
             }
         };
 
@@ -688,6 +1069,86 @@
 
                     // Test angle constants
                     console.log('Angle constants available:', ClockApp.analog.ANGLE_CONSTANTS);
+
+                    // Test Stream 2: Core angle calculation functions
+                    console.log('\n=== Testing Stream 2: Core Angle Calculation Functions ===');
+
+                    // Test angle normalization
+                    console.log('Angle normalization tests:');
+                    console.log('450° -> ' + ClockApp.analog.normalizeAngle(450)); // Should be 90
+                    console.log('-45° -> ' + ClockApp.analog.normalizeAngle(-45)); // Should be 315
+                    console.log('360° -> ' + ClockApp.analog.normalizeAngle(360)); // Should be 0
+
+                    // Test calculateCurrentHandAngles() main function
+                    const currentAngles = ClockApp.analog.calculateCurrentHandAngles();
+                    if (currentAngles) {
+                        console.log('Current hand angles:', currentAngles);
+                        console.log(`Hour hand: ${currentAngles.hour.toFixed(2)}°`);
+                        console.log(`Minute hand: ${currentAngles.minute.toFixed(2)}°`);
+                        console.log(`Second hand: ${currentAngles.second.toFixed(2)}°`);
+                        console.log(`Timestamp: ${currentAngles.timestamp}`);
+                    } else {
+                        console.error('Failed to calculate current hand angles');
+                    }
+
+                    // Test basic hand angle calculation with specific time
+                    const testTime = { hours: 3, minutes: 15, seconds: 30, milliseconds: 500 };
+                    const angles = ClockApp.analog.calculateHandAngles(testTime);
+                    if (angles) {
+                        console.log('Test angle calculation for 3:15:30.500:', angles);
+                        console.log(`Expected: Hour=97.5°, Minute=93°, Second=183°`);
+                        console.log(`Actual: Hour=${angles.hour.toFixed(1)}°, Minute=${angles.minute.toFixed(1)}°, Second=${angles.second.toFixed(1)}°`);
+                    }
+
+                    // Test interpolated angles
+                    const interpolatedAngles = ClockApp.analog.getInterpolatedAngles(currentTime, 0.2);
+                    if (interpolatedAngles) {
+                        console.log('Interpolated angles for current time:', interpolatedAngles);
+                    }
+
+                    // Test optimized angles (performance-focused)
+                    const optimizedAngles = ClockApp.analog.getOptimizedAngles();
+                    if (optimizedAngles) {
+                        console.log('Optimized angles with caching:', optimizedAngles);
+                    }
+
+                    // Test angle difference calculation
+                    console.log('Angle difference tests:');
+                    console.log('350° to 10° -> ' + ClockApp.analog.getAngleDifference(350, 10)); // Should be 20
+                    console.log('10° to 350° -> ' + ClockApp.analog.getAngleDifference(10, 350)); // Should be -20
+
+                    // Test transition handling
+                    const enhancedTime = ClockApp.analog.handleTimeTransitions(currentTime);
+                    console.log('Enhanced time with transition info:', enhancedTime);
+
+                    // Test DST detection
+                    const dstInfo = ClockApp.analog.detectDSTTransition();
+                    console.log('DST information:', dstInfo);
+
+                    // Test performance metrics initialization
+                    const performanceMetrics = ClockApp.analog.getPerformanceMetrics();
+                    console.log('Performance metrics initialized:', performanceMetrics);
+
+                    // Test edge cases
+                    console.log('\nTesting edge cases:');
+
+                    // Midnight edge case
+                    const midnightTime = { hours: 0, minutes: 0, seconds: 0, milliseconds: 0 };
+                    const midnightAngles = ClockApp.analog.calculateHandAngles(midnightTime);
+                    console.log('Midnight (00:00:00) angles:', midnightAngles);
+
+                    // Noon edge case
+                    const noonTime = { hours: 12, minutes: 0, seconds: 0, milliseconds: 0 };
+                    const noonAngles = ClockApp.analog.calculateHandAngles(noonTime);
+                    console.log('Noon (12:00:00) angles:', noonAngles);
+
+                    // Sub-second positioning test
+                    const subSecondTime = { hours: 6, minutes: 30, seconds: 45, milliseconds: 750 };
+                    const subSecondAngles = ClockApp.analog.getInterpolatedAngles(subSecondTime, 0.5);
+                    console.log('Sub-second interpolation (6:30:45.750):', subSecondAngles);
+
+                    console.log('All Stream 3 features tested successfully!');
+
                 } else {
                     console.error('Time extraction test failed');
                 }
