@@ -6,6 +6,20 @@
     <meta name="description" content="Dashboard with analog clock, digital time, and 3-day calendar agenda">
     <title>Dashboard - Clock & Calendar</title>
     <style>
+        :root {
+            --clock-size: 300px;
+            --clock-font-size: calc(var(--clock-size) / 20);
+            --clock-border-color: #333;
+            --clock-hand-color: #333;
+            --clock-face-color: #fff;
+            --dashboard-bg: #f5f5f5;
+            --text-color: #333;
+            --border-radius: 8px;
+            --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --shadow-medium: 0 4px 12px rgba(0, 0, 0, 0.1);
+            --shadow-strong: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -13,9 +27,11 @@
         }
 
         body {
-            font-family: Arial, sans-serif;
-            background-color: #f5f5f5;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--dashboard-bg);
+            color: var(--text-color);
             padding: 20px;
+            line-height: 1.6;
         }
 
         .dashboard-container {
@@ -25,13 +41,15 @@
 
         .dashboard-header {
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 40px;
         }
 
         .dashboard-header h1 {
-            color: #333;
-            font-size: 2.5rem;
+            color: var(--text-color);
+            font-size: clamp(2rem, 5vw, 2.5rem);
+            font-weight: 600;
             margin-bottom: 10px;
+            letter-spacing: -0.02em;
         }
 
         .dashboard-grid {
@@ -39,60 +57,87 @@
             grid-template-columns: 1fr 1fr;
             gap: 40px;
             align-items: start;
+            max-width: 100%;
         }
 
         .clock-section {
             display: flex;
             flex-direction: column;
             align-items: center;
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background: var(--clock-face-color);
+            padding: clamp(20px, 4vw, 30px);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-medium);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .clock-section:hover {
+            box-shadow: var(--shadow-strong);
         }
 
         .analog-clock-container {
-            margin-bottom: 20px;
+            margin-bottom: 24px;
+            position: relative;
         }
 
         #analog-clock {
-            border: 2px solid #ddd;
+            width: var(--clock-size);
+            height: var(--clock-size);
+            border: 3px solid var(--clock-border-color);
             border-radius: 50%;
-            background: white;
+            background: var(--clock-face-color);
+            box-shadow: var(--shadow-light);
+            transition: all 0.3s ease;
         }
 
         .digital-time-container {
             text-align: center;
+            padding: 12px 24px;
+            background: rgba(0, 0, 0, 0.02);
+            border-radius: calc(var(--border-radius) / 2);
+            border: 1px solid rgba(0, 0, 0, 0.08);
         }
 
         .digital-time {
-            font-size: 1.8rem;
-            font-weight: bold;
-            color: #333;
-            font-family: 'Courier New', monospace;
+            font-size: var(--clock-font-size);
+            font-weight: 600;
+            color: var(--text-color);
+            font-family: 'SF Mono', 'Monaco', 'Menlo', 'Consolas', monospace;
+            letter-spacing: 0.05em;
         }
 
         .calendar-section {
-            background: white;
-            padding: 30px;
-            border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            background: var(--clock-face-color);
+            padding: clamp(20px, 4vw, 30px);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-medium);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+            transition: box-shadow 0.3s ease;
+        }
+
+        .calendar-section:hover {
+            box-shadow: var(--shadow-strong);
         }
 
         .calendar-header {
             text-align: center;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid rgba(0, 0, 0, 0.05);
         }
 
         .calendar-header h2 {
-            color: #333;
-            font-size: 1.5rem;
+            color: var(--text-color);
+            font-size: clamp(1.25rem, 3vw, 1.5rem);
+            font-weight: 600;
+            letter-spacing: -0.01em;
         }
 
         .calendar-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 15px;
+            gap: clamp(12px, 2vw, 15px);
         }
 
         .day-column {
@@ -100,40 +145,156 @@
         }
 
         .day-header {
-            font-weight: bold;
-            color: #666;
-            margin-bottom: 10px;
-            padding: 8px;
-            background: #f8f9fa;
-            border-radius: 6px;
+            font-weight: 600;
+            color: var(--text-color);
+            margin-bottom: 12px;
+            padding: 10px 8px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: calc(var(--border-radius) / 2);
+            font-size: 0.875rem;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            border: 1px solid rgba(0, 0, 0, 0.08);
         }
 
         .task-placeholder {
             height: 60px;
-            background: #e9ecef;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
+            background: linear-gradient(135deg, #f1f3f4 0%, #e8eaed 100%);
+            border: 1px solid rgba(0, 0, 0, 0.1);
+            border-radius: calc(var(--border-radius) / 2);
             margin-bottom: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            color: #6c757d;
-            font-size: 0.9rem;
+            color: rgba(0, 0, 0, 0.6);
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
         }
 
-        @media (max-width: 768px) {
+        .task-placeholder:hover {
+            background: linear-gradient(135deg, #e8eaed 0%, #dadce0 100%);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-light);
+        }
+
+        /* Responsive breakpoints for clock sizing (200px-500px range) */
+
+        /* Extra small screens */
+        @media (max-width: 480px) {
+            :root {
+                --clock-size: 200px;
+            }
+
             .dashboard-grid {
                 grid-template-columns: 1fr;
                 gap: 20px;
             }
 
-            .dashboard-header h1 {
-                font-size: 2rem;
+            body {
+                padding: 10px;
+            }
+        }
+
+        /* Small screens */
+        @media (min-width: 481px) and (max-width: 768px) {
+            :root {
+                --clock-size: 250px;
             }
 
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+        }
+
+        /* Medium screens */
+        @media (min-width: 769px) and (max-width: 1024px) {
+            :root {
+                --clock-size: 280px;
+            }
+        }
+
+        /* Large screens */
+        @media (min-width: 1025px) and (max-width: 1400px) {
+            :root {
+                --clock-size: 320px;
+            }
+        }
+
+        /* Extra large screens */
+        @media (min-width: 1401px) {
+            :root {
+                --clock-size: min(400px, 25vw);
+            }
+        }
+
+        /* Container query support for modern browsers */
+        @supports (container-type: inline-size) {
+            .clock-section {
+                container-type: inline-size;
+            }
+
+            @container (max-width: 300px) {
+                #analog-clock {
+                    width: 200px;
+                    height: 200px;
+                }
+
+                .digital-time {
+                    font-size: 10px;
+                }
+            }
+
+            @container (min-width: 400px) {
+                #analog-clock {
+                    width: min(350px, 80cqw);
+                    height: min(350px, 80cqw);
+                }
+            }
+        }
+
+        /* High DPI display optimizations */
+        @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
             #analog-clock {
-                width: 250px;
-                height: 250px;
+                image-rendering: -webkit-optimize-contrast;
+                image-rendering: crisp-edges;
+            }
+        }
+
+        /* Reduced motion preference */
+        @media (prefers-reduced-motion: reduce) {
+            .clock-section,
+            .calendar-section,
+            .task-placeholder,
+            #analog-clock {
+                transition: none;
+            }
+        }
+
+        /* Dark mode support */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --clock-border-color: #666;
+                --clock-hand-color: #fff;
+                --clock-face-color: #1a1a1a;
+                --dashboard-bg: #121212;
+                --text-color: #e0e0e0;
+            }
+
+            .day-header {
+                background: linear-gradient(135deg, #2a2a2a 0%, #333 100%);
+                border-color: rgba(255, 255, 255, 0.1);
+            }
+
+            .task-placeholder {
+                background: linear-gradient(135deg, #2a2a2a 0%, #333 100%);
+                border-color: rgba(255, 255, 255, 0.1);
+                color: rgba(255, 255, 255, 0.7);
+            }
+
+            .task-placeholder:hover {
+                background: linear-gradient(135deg, #333 0%, #404040 100%);
             }
         }
     </style>
@@ -184,5 +345,207 @@
             </section>
         </main>
     </div>
+
+    <script>
+        // ClockApp namespace with analog clock functionality
+        const ClockApp = {
+            analog: {
+                canvas: null,
+                context: null,
+                size: 300,
+                centerX: 150,
+                centerY: 150,
+                devicePixelRatio: window.devicePixelRatio || 1,
+
+                /**
+                 * Initialize the analog clock canvas and rendering context
+                 */
+                init() {
+                    // Feature detection: Check Canvas API support
+                    if (!window.HTMLCanvasElement) {
+                        this.showFallbackMessage('Canvas API not supported in this browser.');
+                        return false;
+                    }
+
+                    // Get canvas element
+                    this.canvas = document.getElementById('analog-clock');
+                    if (!this.canvas) {
+                        console.error('Canvas element with ID "analog-clock" not found');
+                        return false;
+                    }
+
+                    // Get 2D rendering context with error handling
+                    try {
+                        this.context = this.canvas.getContext('2d');
+                        if (!this.context) {
+                            this.showFallbackMessage('Unable to get 2D rendering context.');
+                            return false;
+                        }
+                    } catch (error) {
+                        console.error('Error getting canvas context:', error);
+                        this.showFallbackMessage('Error initializing canvas.');
+                        return false;
+                    }
+
+                    // Set up high-DPI scaling for crisp rendering
+                    this.setupHighDPIScaling();
+
+                    // Configure rendering context properties
+                    this.setupCanvasContext();
+
+                    console.log('ClockApp.analog initialized successfully');
+                    return true;
+                },
+
+                /**
+                 * Set up devicePixelRatio scaling for high-DPI displays
+                 */
+                setupHighDPIScaling() {
+                    const ratio = this.devicePixelRatio;
+
+                    // Scale canvas internal size for crisp rendering
+                    this.canvas.width = this.size * ratio;
+                    this.canvas.height = this.size * ratio;
+
+                    // Scale canvas CSS size back to original dimensions
+                    this.canvas.style.width = this.size + 'px';
+                    this.canvas.style.height = this.size + 'px';
+
+                    // Scale the drawing context to match device pixel ratio
+                    this.context.scale(ratio, ratio);
+                },
+
+                /**
+                 * Configure canvas context properties for optimal rendering
+                 */
+                setupCanvasContext() {
+                    // Enable anti-aliasing for smooth lines and curves
+                    this.context.imageSmoothingEnabled = true;
+                    this.context.imageSmoothingQuality = 'high';
+
+                    // Configure text rendering for readability
+                    this.context.textAlign = 'center';
+                    this.context.textBaseline = 'middle';
+                    this.context.font = '14px Arial, sans-serif';
+
+                    // Set default stroke and fill properties
+                    this.context.lineWidth = 1;
+                    this.context.strokeStyle = '#333';
+                    this.context.fillStyle = '#333';
+                },
+
+                /**
+                 * Clear the entire canvas
+                 */
+                clearCanvas() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    this.context.clearRect(0, 0, this.size, this.size);
+                },
+
+                /**
+                 * Draw a circle at specified coordinates
+                 * @param {number} x - X coordinate of center
+                 * @param {number} y - Y coordinate of center
+                 * @param {number} radius - Circle radius
+                 * @param {boolean} fill - Whether to fill the circle (default: false)
+                 * @param {boolean} stroke - Whether to stroke the circle (default: true)
+                 */
+                drawCircle(x, y, radius, fill = false, stroke = true) {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    this.context.beginPath();
+                    this.context.arc(x, y, radius, 0, 2 * Math.PI);
+
+                    if (fill) {
+                        this.context.fill();
+                    }
+
+                    if (stroke) {
+                        this.context.stroke();
+                    }
+                },
+
+                /**
+                 * Draw a line from one point to another
+                 * @param {number} x1 - Start X coordinate
+                 * @param {number} y1 - Start Y coordinate
+                 * @param {number} x2 - End X coordinate
+                 * @param {number} y2 - End Y coordinate
+                 */
+                drawLine(x1, y1, x2, y2) {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    this.context.beginPath();
+                    this.context.moveTo(x1, y1);
+                    this.context.lineTo(x2, y2);
+                    this.context.stroke();
+                },
+
+                /**
+                 * Show fallback message when Canvas is not supported
+                 * @param {string} message - Error message to display
+                 */
+                showFallbackMessage(message) {
+                    const container = document.querySelector('.analog-clock-container');
+                    if (container) {
+                        container.innerHTML = `
+                            <div style="
+                                width: 300px;
+                                height: 300px;
+                                border: 2px solid #ddd;
+                                border-radius: 50%;
+                                background: #f8f9fa;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                text-align: center;
+                                color: #666;
+                                padding: 20px;
+                                box-sizing: border-box;
+                            ">
+                                <div>
+                                    <strong>Clock Unavailable</strong><br>
+                                    <small>${message}</small>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    console.error('ClockApp.analog fallback:', message);
+                }
+            }
+        };
+
+        // Initialize when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Test Canvas API initialization
+            const initSuccess = ClockApp.analog.init();
+
+            if (initSuccess) {
+                // Test basic drawing functionality
+                ClockApp.analog.clearCanvas();
+
+                // Draw a simple test circle to verify everything works
+                ClockApp.analog.drawCircle(
+                    ClockApp.analog.centerX,
+                    ClockApp.analog.centerY,
+                    140,
+                    false,
+                    true
+                );
+
+                console.log('Canvas initialization test completed successfully');
+            }
+        });
+    </script>
 </body>
 </html>
