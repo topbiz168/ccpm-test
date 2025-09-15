@@ -357,6 +357,16 @@
                 centerY: 150,
                 devicePixelRatio: window.devicePixelRatio || 1,
 
+                // Mathematical constants for time-to-angle conversion
+                ANGLE_CONSTANTS: {
+                    DEGREES_PER_HOUR: 30,        // 360° / 12 hours
+                    DEGREES_PER_MINUTE: 6,       // 360° / 60 minutes
+                    DEGREES_PER_SECOND: 6,       // 360° / 60 seconds
+                    DEGREES_PER_MINUTE_ON_HOUR: 0.5,  // 30° / 60 minutes
+                    DEGREES_PER_SECOND_ON_MINUTE: 0.1, // 6° / 60 seconds
+                    DEGREES_PER_MILLISECOND_ON_SECOND: 0.006 // 6° / 1000 ms
+                },
+
                 /**
                  * Initialize the analog clock canvas and rendering context
                  */
@@ -521,6 +531,124 @@
                         `;
                     }
                     console.error('ClockApp.analog fallback:', message);
+                },
+
+                /**
+                 * Get current time using JavaScript Date API
+                 * @returns {Object|null} Time components object or null if error
+                 */
+                getCurrentTime() {
+                    try {
+                        const now = new Date();
+
+                        // Validate that we have a valid date
+                        if (isNaN(now.getTime())) {
+                            console.error('Invalid date detected');
+                            return null;
+                        }
+
+                        return {
+                            hours: now.getHours(),
+                            minutes: now.getMinutes(),
+                            seconds: now.getSeconds(),
+                            milliseconds: now.getMilliseconds()
+                        };
+                    } catch (error) {
+                        console.error('Error getting current time:', error);
+                        return null;
+                    }
+                },
+
+                /**
+                 * Convert 24-hour time to 12-hour format
+                 * @param {number} hours - Hours in 24-hour format (0-23)
+                 * @returns {number} Hours in 12-hour format (1-12)
+                 */
+                normalize12Hour(hours) {
+                    // Validate input
+                    if (typeof hours !== 'number' || hours < 0 || hours > 23) {
+                        console.warn('Invalid hours value:', hours);
+                        return 12; // Default to 12 for safety
+                    }
+
+                    // Convert 24-hour to 12-hour format
+                    if (hours === 0) {
+                        return 12; // Midnight = 12 AM
+                    } else if (hours > 12) {
+                        return hours - 12; // 13-23 becomes 1-11
+                    } else {
+                        return hours; // 1-12 stays the same
+                    }
+                },
+
+                /**
+                 * Validate time components
+                 * @param {Object} timeObj - Time object with hours, minutes, seconds, milliseconds
+                 * @returns {boolean} True if valid, false otherwise
+                 */
+                validateTime(timeObj) {
+                    if (!timeObj || typeof timeObj !== 'object') {
+                        return false;
+                    }
+
+                    const { hours, minutes, seconds, milliseconds } = timeObj;
+
+                    // Check if all required properties exist and are numbers
+                    if (typeof hours !== 'number' || typeof minutes !== 'number' ||
+                        typeof seconds !== 'number' || typeof milliseconds !== 'number') {
+                        return false;
+                    }
+
+                    // Validate ranges
+                    return (
+                        hours >= 0 && hours <= 23 &&
+                        minutes >= 0 && minutes <= 59 &&
+                        seconds >= 0 && seconds <= 59 &&
+                        milliseconds >= 0 && milliseconds <= 999
+                    );
+                },
+
+                /**
+                 * Get current time with validation and error handling
+                 * @returns {Object|null} Validated time object or null if error
+                 */
+                getSafeCurrentTime() {
+                    const timeObj = this.getCurrentTime();
+
+                    if (!timeObj) {
+                        console.error('Failed to get current time');
+                        return null;
+                    }
+
+                    if (!this.validateTime(timeObj)) {
+                        console.error('Invalid time components detected:', timeObj);
+                        return null;
+                    }
+
+                    return timeObj;
+                },
+
+                /**
+                 * Get formatted time string for display
+                 * @param {boolean} use24Hour - Whether to use 24-hour format (default: false)
+                 * @returns {string} Formatted time string or error message
+                 */
+                getFormattedTime(use24Hour = false) {
+                    const timeObj = this.getSafeCurrentTime();
+
+                    if (!timeObj) {
+                        return 'Time Error';
+                    }
+
+                    const { hours, minutes, seconds } = timeObj;
+
+                    if (use24Hour) {
+                        return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                    } else {
+                        const hour12 = this.normalize12Hour(hours);
+                        const ampm = hours >= 12 ? 'PM' : 'AM';
+                        return `${hour12}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')} ${ampm}`;
+                    }
                 }
             }
         };
@@ -544,6 +672,25 @@
                 );
 
                 console.log('Canvas initialization test completed successfully');
+
+                // Test time extraction functionality
+                const currentTime = ClockApp.analog.getSafeCurrentTime();
+                if (currentTime) {
+                    console.log('Time extraction test successful:', currentTime);
+                    console.log('12-hour format:', ClockApp.analog.getFormattedTime(false));
+                    console.log('24-hour format:', ClockApp.analog.getFormattedTime(true));
+
+                    // Test 12-hour conversion
+                    console.log('12-hour conversion test:');
+                    console.log('13:00 -> ' + ClockApp.analog.normalize12Hour(13)); // Should be 1
+                    console.log('00:00 -> ' + ClockApp.analog.normalize12Hour(0));  // Should be 12
+                    console.log('12:00 -> ' + ClockApp.analog.normalize12Hour(12)); // Should be 12
+
+                    // Test angle constants
+                    console.log('Angle constants available:', ClockApp.analog.ANGLE_CONSTANTS);
+                } else {
+                    console.error('Time extraction test failed');
+                }
             }
         });
     </script>
