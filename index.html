@@ -1045,6 +1045,15 @@
                     // Draw circular face
                     this.drawCircularFace();
 
+                    // Draw hour numbers
+                    this.drawHourNumbers();
+
+                    // Draw hour markers (thick lines)
+                    this.drawHourMarkers();
+
+                    // Draw minute markers (thin lines)
+                    this.drawMinuteMarkers();
+
                     // Apply styling and borders
                     this.applyClockStyling();
                 },
@@ -1101,6 +1110,217 @@
                 },
 
                 /**
+                 * Draw numbers 1-12 around the clock face using trigonometry
+                 * Numbers are positioned at 85% of clock radius for proper spacing
+                 */
+                drawNumbers() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Save context state
+                    this.context.save();
+
+                    // Position numbers at 85% of clock radius
+                    const numberRadius = this.radius * 0.85;
+
+                    // Calculate appropriate font size that scales with canvas size
+                    const fontSize = Math.max(12, this.size / 20);
+                    this.context.font = `${fontSize}px Arial, sans-serif`;
+
+                    // Get text color from CSS theming
+                    this.context.fillStyle = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-border-color').trim() || '#333';
+
+                    // Configure text alignment for centered positioning
+                    this.context.textAlign = 'center';
+                    this.context.textBaseline = 'middle';
+
+                    // Draw numbers 1-12 using trigonometric positioning
+                    for (let i = 1; i <= 12; i++) {
+                        // Calculate angle: 360° / 12 = 30° per hour
+                        // Start at 12 o'clock position (top, -90° offset)
+                        const angle = (i * 30 - 90) * Math.PI / 180;
+
+                        // Calculate position using trigonometry
+                        const x = this.centerX + numberRadius * Math.cos(angle);
+                        const y = this.centerY + numberRadius * Math.sin(angle);
+
+                        // Draw number at calculated position
+                        this.context.fillText(i.toString(), x, y);
+                    }
+
+                    // Restore context state
+                    this.context.restore();
+                },
+
+                /**
+                 * Draw hour markers (thick lines) at each number position
+                 * Markers extend from 75% to 85% of clock radius
+                 */
+                drawHourMarkers() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Save context state
+                    this.context.save();
+
+                    // Set marker properties
+                    this.context.strokeStyle = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-border-color').trim() || '#333';
+                    this.context.lineWidth = 3; // Thick lines as specified
+                    this.context.lineCap = 'round';
+
+                    // Inner radius: 75% of clock radius
+                    const innerRadius = this.radius * 0.75;
+                    // Outer radius: 85% of clock radius (where numbers are)
+                    const outerRadius = this.radius * 0.85;
+
+                    // Draw hour markers at 12 positions using same angles as numbers
+                    for (let i = 1; i <= 12; i++) {
+                        // Calculate angle: same as numbers (360° / 12 = 30° per hour)
+                        // Start at 12 o'clock position (top, -90° offset)
+                        const angle = (i * 30 - 90) * Math.PI / 180;
+
+                        // Calculate start position (inner radius)
+                        const x1 = this.centerX + innerRadius * Math.cos(angle);
+                        const y1 = this.centerY + innerRadius * Math.sin(angle);
+
+                        // Calculate end position (outer radius)
+                        const x2 = this.centerX + outerRadius * Math.cos(angle);
+                        const y2 = this.centerY + outerRadius * Math.sin(angle);
+
+                        // Draw hour marker line
+                        this.context.beginPath();
+                        this.context.moveTo(x1, y1);
+                        this.context.lineTo(x2, y2);
+                        this.context.stroke();
+                    }
+
+                    // Restore context state
+                    this.context.restore();
+                },
+
+                /**
+                 * Draw hour numbers (1-12) around the clock face
+                 */
+                drawHourNumbers() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Get text color from CSS theme
+                    const textColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-hand-color').trim() || '#333';
+
+                    this.context.fillStyle = textColor;
+                    this.context.font = `${Math.round(this.radius * 0.15)}px Arial, sans-serif`;
+                    this.context.textAlign = 'center';
+                    this.context.textBaseline = 'middle';
+
+                    // Draw numbers 1-12
+                    for (let hour = 1; hour <= 12; hour++) {
+                        // Calculate angle: 12 o'clock is at -90° (top), then each hour is 30°
+                        const angle = (hour * 30 - 90) * Math.PI / 180;
+
+                        // Position at 75% of radius for good spacing
+                        const x = Math.cos(angle) * this.radius * 0.75;
+                        const y = Math.sin(angle) * this.radius * 0.75;
+
+                        this.context.fillText(hour.toString(), x, y);
+                    }
+                },
+
+                /**
+                 * Draw hour markers (thick lines at hour positions)
+                 */
+                drawHourMarkers() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Get marker color from CSS theme
+                    const markerColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-hand-color').trim() || '#333';
+
+                    this.context.strokeStyle = markerColor;
+                    this.context.lineWidth = 3; // Thick lines for hour markers
+                    this.context.lineCap = 'round';
+
+                    // Draw 12 hour markers
+                    for (let hour = 0; hour < 12; hour++) {
+                        // Calculate angle: 12 o'clock is at -90° (top), then each hour is 30°
+                        const angle = (hour * 30 - 90) * Math.PI / 180;
+
+                        // Inner radius: 90% of clock radius
+                        // Outer radius: 95% of clock radius
+                        const innerRadius = this.radius * 0.90;
+                        const outerRadius = this.radius * 0.95;
+
+                        const x1 = Math.cos(angle) * innerRadius;
+                        const y1 = Math.sin(angle) * innerRadius;
+                        const x2 = Math.cos(angle) * outerRadius;
+                        const y2 = Math.sin(angle) * outerRadius;
+
+                        this.context.beginPath();
+                        this.context.moveTo(x1, y1);
+                        this.context.lineTo(x2, y2);
+                        this.context.stroke();
+                    }
+                },
+
+                /**
+                 * Draw minute markers (thin lines between hour positions)
+                 * Implements 60 minute markers using 6° intervals as specified
+                 */
+                drawMinuteMarkers() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return;
+                    }
+
+                    // Get marker color from CSS theme with reduced opacity for visual hierarchy
+                    const markerColor = getComputedStyle(document.documentElement)
+                        .getPropertyValue('--clock-hand-color').trim() || '#333';
+
+                    this.context.strokeStyle = markerColor;
+                    this.context.lineWidth = 1; // Thin lines for minute markers
+                    this.context.lineCap = 'round';
+
+                    // Draw 60 minute markers, skipping hour positions
+                    for (let minute = 0; minute < 60; minute++) {
+                        // Skip every 5th marker (hour positions: 0, 5, 10, 15, 20, etc.)
+                        if (minute % 5 === 0) {
+                            continue;
+                        }
+
+                        // Calculate angle: 360° / 60 = 6° per minute marker
+                        // 12 o'clock is at -90° (top), then each minute is 6°
+                        const angle = (minute * 6 - 90) * Math.PI / 180;
+
+                        // Inner radius: 80% of clock radius
+                        // Outer radius: 85% of clock radius
+                        const innerRadius = this.radius * 0.80;
+                        const outerRadius = this.radius * 0.85;
+
+                        const x1 = Math.cos(angle) * innerRadius;
+                        const y1 = Math.sin(angle) * innerRadius;
+                        const x2 = Math.cos(angle) * outerRadius;
+                        const y2 = Math.sin(angle) * outerRadius;
+
+                        this.context.beginPath();
+                        this.context.moveTo(x1, y1);
+                        this.context.lineTo(x2, y2);
+                        this.context.stroke();
+                    }
+                },
+
+                /**
                  * Apply final styling and cleanup
                  */
                 applyClockStyling() {
@@ -1112,12 +1332,88 @@
                     // Restore the context state
                     this.context.restore();
 
-                    // Optional: Add center dot as visual anchor
+                    // Add center dot as visual anchor
                     this.context.beginPath();
                     this.context.arc(this.centerX, this.centerY, 3, 0, 2 * Math.PI);
                     this.context.fillStyle = getComputedStyle(document.documentElement)
                         .getPropertyValue('--clock-border-color').trim() || '#333';
                     this.context.fill();
+                },
+
+                /**
+                 * Cache static clock face elements for performance optimization
+                 * Stores the complete clock face as an ImageData for reuse during animation
+                 */
+                cacheStaticClockFace() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return null;
+                    }
+
+                    try {
+                        // Draw the complete static clock face
+                        this.drawClockFace();
+
+                        // Cache the current canvas state as ImageData
+                        const imageData = this.context.getImageData(0, 0, this.size, this.size);
+
+                        // Store in cache with timestamp
+                        this._staticFaceCache = {
+                            imageData: imageData,
+                            timestamp: Date.now(),
+                            size: this.size
+                        };
+
+                        console.log('Static clock face cached for performance optimization');
+                        return this._staticFaceCache;
+                    } catch (error) {
+                        console.error('Error caching static clock face:', error);
+                        return null;
+                    }
+                },
+
+                /**
+                 * Restore cached static clock face for efficient animation
+                 * @returns {boolean} True if cache was successfully restored, false otherwise
+                 */
+                restoreCachedClockFace() {
+                    if (!this.context) {
+                        console.warn('Canvas context not initialized');
+                        return false;
+                    }
+
+                    if (!this._staticFaceCache) {
+                        console.log('No static face cache available, generating new cache');
+                        this.cacheStaticClockFace();
+                        return true;
+                    }
+
+                    // Check if cached size matches current size
+                    if (this._staticFaceCache.size !== this.size) {
+                        console.log('Canvas size changed, regenerating cache');
+                        this.cacheStaticClockFace();
+                        return true;
+                    }
+
+                    try {
+                        // Clear canvas and restore cached face
+                        this.clearCanvas();
+                        this.context.putImageData(this._staticFaceCache.imageData, 0, 0);
+                        return true;
+                    } catch (error) {
+                        console.error('Error restoring cached clock face:', error);
+                        // Regenerate cache on error
+                        this.cacheStaticClockFace();
+                        return false;
+                    }
+                },
+
+                /**
+                 * Clear static face cache (e.g., when theme changes)
+                 */
+                clearStaticFaceCache() {
+                    this._staticFaceCache = null;
+                    console.log('Static face cache cleared');
                 },
 
             }
